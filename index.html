@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>小公主的數學練習本 ✏️</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary-bg: #fff0f5;
+            --primary-bg-darker: #ffe5ec;
+            --accent-pink: #ff9ebd;
+            --accent-pink-dark: #ff7aa6;
+            --accent-blue: #8fd3f4;
+            --accent-blue-dark: #6ebbe2;
+            --accent-green: #a8e6cf;
+            --accent-green-dark: #8bcaa8;
+            --accent-orange: #ffb86c;
+            --accent-orange-dark: #e89e53;
+            --text-color: #6a6a6a;
+            --text-pink: #ff6b81;
+            --card-bg: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: radial-gradient(circle at 50% 0%, var(--primary-bg) 0%, var(--primary-bg-darker) 100%);
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        header,
+        .question-layout {
+            flex-shrink: 0;
+        }
+
+        header {
+            padding: 10px;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--text-color);
+            font-size: 1.3rem;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .question-layout {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 5px;
+            width: 100%;
+            padding: 0 10px;
+        }
+
+        .visual-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            min-height: 80px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 30px;
+            border: 4px dashed #ffb8c6;
+            box-shadow: inset 0 0 15px rgba(255, 158, 189, 0.2);
+            width: 90%;
+            max-width: 400px;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .visual-container:active {
+            transform: scale(0.95);
+        }
+
+        .visual-item {
+            font-size: 2.8rem;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: inline-block;
+        }
+
+        .operator-img {
+            font-size: 2.5rem;
+            color: var(--text-pink);
+            font-weight: 900;
+            margin: 0 15px;
+            display: inline-block;
+        }
+
+        .math-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            font-size: 5rem;
+            font-weight: 900;
+            color: var(--text-pink);
+            text-shadow: 3px 3px 0 #fff, 4px 4px 0 rgba(255, 107, 129, 0.2);
+            margin-bottom: 10px;
+        }
+
+        .math-char {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .math-char:active {
+            transform: scale(0.8) rotate(-5deg);
+        }
+
+        .slot {
+            width: 85px;
+            height: 95px;
+            background: #fffcfd;
+            border: 6px dashed #ffb8c6;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4.5rem;
+            font-weight: 900;
+            color: var(--accent-pink);
+            position: relative;
+            transform: translateY(-4px) scale(1.05);
+            z-index: 20;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .slot.filled {
+            color: var(--text-color);
+            border: 6px solid var(--accent-green);
+            border-style: solid;
+            box-shadow: 0 8px 0 var(--accent-green-dark);
+            background-color: #f0fff4;
+        }
+
+        .main-layout {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            flex-grow: 1;
+            padding: 10px;
+            gap: 15px;
+            max-width: 800px;
+        }
+
+        .center-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex-grow: 1;
+            max-width: 500px;
+            height: 100%;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        /* 遊戲進度與怪物區 */
+        .game-status-bar {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            background: white;
+            padding: 15px 10px;
+            border-radius: 30px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            height: 60dvh;
+            max-height: 600px;
+            width: 60px;
+            flex-shrink: 0;
+            gap: 15px;
+        }
+
+        .progress-container {
+            width: 22px;
+            flex-grow: 1;
+            background: #fdf5f7;
+            border-radius: 15px;
+            overflow: hidden;
+            border: 4px solid #fff;
+            box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        .progress-fill {
+            width: 100%;
+            background: linear-gradient(0deg, var(--accent-pink), var(--accent-pink-dark));
+            height: 0%;
+            transition: height 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275), background 0.5s;
+            border-radius: 10px;
+        }
+
+        .monster-display {
+            font-size: 3rem;
+            animation: monster-idle 1.5s infinite alternate ease-in-out;
+            transition: transform 0.3s, opacity 0.5s, filter 0.3s;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .monster-display:active {
+            transform: scale(0.9) rotate(0deg) !important;
+            animation: none !important;
+        }
+
+        .monster-display.hurt {
+            transform: scale(0.8) rotate(-15deg);
+            filter: brightness(50%) sepia(100%) hue-rotate(300deg) saturate(300%);
+            animation: none;
+        }
+
+        .monster-display.defeated {
+            transform: scale(0) rotate(180deg);
+            opacity: 0;
+            animation: none;
+        }
+
+        @keyframes monster-idle {
+            0% {
+                transform: translateY(0) scale(1) rotate(-3deg);
+            }
+
+            100% {
+                transform: translateY(-10px) scale(1.1) rotate(3deg);
+            }
+        }
+
+        @keyframes bounce-float {
+
+            0%,
+            100% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        /* 選項按鈕區 */
+        .options-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            width: 90%;
+            max-width: 400px;
+            margin-bottom: 20px;
+            margin-top: 10px;
+        }
+
+        .option-btn {
+            flex: 1 1 40%;
+            min-width: 120px;
+            height: 100px;
+            background: #fff;
+            border: 6px solid var(--accent-blue);
+            border-radius: 25px;
+            box-shadow: 0 8px 0 var(--accent-blue-dark);
+            font-size: 4rem;
+            font-weight: 900;
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+
+        /* 為每個按鈕加上些微隨機顏色感覺，但以藍色基底為主 */
+        .option-btn:nth-child(1) {
+            border-color: var(--accent-pink);
+            color: var(--accent-pink);
+            box-shadow: 0 8px 0 var(--accent-pink-dark);
+        }
+
+        .option-btn:nth-child(2) {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+            box-shadow: 0 8px 0 var(--accent-blue-dark);
+        }
+
+        .option-btn:nth-child(3) {
+            border-color: var(--accent-orange);
+            color: var(--accent-orange);
+            box-shadow: 0 8px 0 var(--accent-orange-dark);
+        }
+
+        .option-btn:nth-child(4) {
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+            box-shadow: 0 8px 0 var(--accent-green-dark);
+        }
+
+        .option-btn:active {
+            transform: translateY(8px);
+            box-shadow: 0 0px 0 rgba(0, 0, 0, 0) !important;
+        }
+
+        .option-btn.wrong {
+            border-color: #ff4d4d !important;
+            color: #ff4d4d !important;
+            box-shadow: 0 8px 0 #cc0000 !important;
+            animation: shake 0.4s;
+        }
+
+        .option-btn.correct {
+            border-color: var(--accent-green) !important;
+            color: var(--accent-green) !important;
+            box-shadow: 0 8px 0 var(--accent-green-dark) !important;
+            background-color: #f0fff4;
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-5px);
+            }
+
+            50% {
+                transform: translateX(5px);
+            }
+
+            75% {
+                transform: translateX(-5px);
+            }
+        }
+
+        /* 特效疊加 */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .success-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+
+        .success-card {
+            background: #fff9fa;
+            border: 8px solid #fff;
+            padding: 40px;
+            border-radius: 40px;
+            box-shadow: 0 20px 50px rgba(255, 158, 189, 0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            text-align: center;
+            max-width: 90%;
+        }
+
+        .success-card h2 {
+            font-size: 2.4rem;
+            font-weight: 900;
+            color: var(--accent-pink-dark);
+            text-shadow: 2px 2px 0 #ffe5ec;
+            margin: 0 0 20px 0;
+        }
+
+        .success-card .btn-next {
+            background: var(--accent-pink);
+            color: white;
+            padding: 15px 35px;
+            font-size: 1.5rem;
+            border-radius: 50px;
+            box-shadow: 0 8px 0 var(--accent-pink-dark);
+            border: none;
+            cursor: pointer;
+            transition: all 0.1s;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transform: translateY(0);
+        }
+
+        .success-card .btn-next:active {
+            transform: translateY(8px);
+            box-shadow: 0 0px 0 var(--accent-pink-dark);
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* 手機版 RWD 縮放 */
+        @media (max-width: 600px) {
+            header {
+                padding: 8px;
+            }
+
+            h1 {
+                font-size: 1.1rem;
+            }
+
+            .question-layout {
+                gap: 10px;
+                padding: 0;
+                margin-bottom: 2px;
+            }
+
+            .visual-container {
+                min-height: 60px;
+                padding: 10px;
+                gap: 5px;
+            }
+
+            .visual-item {
+                font-size: 2.2rem;
+            }
+
+            .operator-img {
+                font-size: 2rem;
+                margin: 0 10px;
+            }
+
+            .math-container {
+                font-size: 4rem;
+                gap: 10px;
+                margin-bottom: 5px;
+            }
+
+            .slot {
+                width: 70px;
+                height: 80px;
+                font-size: 4rem;
+                border-width: 5px;
+            }
+
+            .slot.filled {
+                box-shadow: 0 6px 0 var(--accent-green-dark);
+            }
+
+            .options-container {
+                gap: 12px;
+                margin-top: 5px;
+            }
+
+            .option-btn {
+                min-width: 100px;
+                height: 85px;
+                font-size: 3.5rem;
+                border-width: 5px;
+                border-radius: 20px;
+                box-shadow: 0 6px 0 !important;
+            }
+
+            .option-btn:nth-child(1) {
+                box-shadow: 0 6px 0 var(--accent-pink-dark) !important;
+            }
+
+            .option-btn:nth-child(2) {
+                box-shadow: 0 6px 0 var(--accent-blue-dark) !important;
+            }
+
+            .option-btn:nth-child(3) {
+                box-shadow: 0 6px 0 var(--accent-orange-dark) !important;
+            }
+
+            .option-btn:nth-child(4) {
+                box-shadow: 0 6px 0 var(--accent-green-dark) !important;
+            }
+
+            .option-btn.wrong {
+                box-shadow: 0 6px 0 #cc0000 !important;
+            }
+
+            .option-btn.correct {
+                box-shadow: 0 6px 0 var(--accent-green-dark) !important;
+            }
+
+            .option-btn:active {
+                transform: translateY(6px);
+                box-shadow: 0 0px 0 rgba(0, 0, 0, 0) !important;
+            }
+
+            .success-card {
+                padding: 30px 20px;
+            }
+
+            .success-card h2 {
+                font-size: 1.8rem;
+                margin-bottom: 15px;
+            }
+
+            .success-card .btn-next {
+                padding: 12px 28px;
+                font-size: 1.3rem;
+            }
+
+            .main-layout {
+                padding: 10px 5px;
+                gap: 8px;
+            }
+
+            .center-content {
+                justify-content: flex-start;
+            }
+
+            .game-status-bar {
+                width: 50px;
+                padding: 10px 5px;
+                height: 60dvh;
+                gap: 10px;
+                border-radius: 20px;
+            }
+
+            .progress-container {
+                width: 14px;
+            }
+
+            .monster-display {
+                font-size: 2.2rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="main-layout">
+        <div class="game-status-bar">
+            <div class="monster-display" id="monster-display" onclick="playMonsterVoice()">👾</div>
+            <div class="progress-container">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+        </div>
+
+        <div class="center-content">
+            <header>
+                <!-- <h1>數學小遊戲 ✨</h1> -->
+            </header>
+
+            <div class="question-layout">
+                <div class="visual-container" id="visual-container" onclick="speakCurrentQuestion()">
+                    <!-- 水果圖片表示法將會加在這裡 -->
+                </div>
+                <div class="math-container" id="word-container">
+                    <!-- 數學題目將會加在這裡 (例: 3 + 2 = ?) -->
+                </div>
+            </div>
+
+            <div class="options-container" id="options-container">
+                <!-- 選擇題按鈕將會加在這裡 -->
+            </div>
+        </div>
+    </div>
+
+    <div class="success-overlay" id="overlay">
+        <div class="success-card">
+            <h2>太棒了！🌟</h2>
+            <button class="btn-next" onclick="resetGame()">下一題</button>
+        </div>
+    </div>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Canvas Confetti Library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        // 遊戲狀態與資料
+        let currentProblem = { num1: 0, num2: 0, operator: '+', answer: 0 };
+        let currentOptions = [];
+        let defeatedMonsters = 0;
+        let isWaitingForNext = false;
+
+        const emojiList = ['🍎', '🍓', '🚗', '🎈', '🍪', '🐶', '⭐️', '🍬', '🍦', '🧸'];
+        const monsters = ['👾', '👻', '👹', '👽', '👺'];
+        const bossMonster = '🐲';
+
+        const monsterPhrases = [
+            "加油加油！小公主最棒了！",
+            "我們一起算數學！",
+            "快來打敗我吧！",
+            "算完就可以吃糖果囉！",
+            "該選哪一個數字呢？"
+        ];
+
+        let isSpeaking = false;
+
+        function playMonsterVoice() {
+            if (isSpeaking) return;
+
+            const monster = document.getElementById('monster-display');
+            if (monster.classList.contains('hurt') || monster.classList.contains('defeated')) return;
+
+            monster.style.animation = 'none';
+            monster.style.transform = 'scale(1.3) rotate(15deg)';
+            setTimeout(() => {
+                monster.style.transform = '';
+                monster.style.animation = 'monster-idle 1.5s infinite alternate ease-in-out';
+            }, 300);
+
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                isSpeaking = true;
+                const phrase = monsterPhrases[Math.floor(Math.random() * monsterPhrases.length)];
+                const utterance = new SpeechSynthesisUtterance(phrase);
+                utterance.lang = 'zh-TW';
+                utterance.rate = 1.1;
+                utterance.pitch = 1.6;
+                utterance.onend = () => isSpeaking = false;
+                utterance.onerror = () => isSpeaking = false;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function updateGameStatus() {
+            const progressFill = document.getElementById('progress-fill');
+            const monsterDisplay = document.getElementById('monster-display');
+
+            if (monsterDisplay) {
+                monsterDisplay.classList.remove('defeated', 'hurt');
+                if (defeatedMonsters < 5) {
+                    monsterDisplay.innerText = monsters[defeatedMonsters % monsters.length];
+                    progressFill.style.height = `${(defeatedMonsters / 5) * 100}%`;
+                    progressFill.style.background = 'linear-gradient(0deg, var(--accent-pink), #ffc8dd)';
+                } else if (defeatedMonsters === 5) {
+                    monsterDisplay.innerText = bossMonster;
+                    progressFill.style.height = '100%';
+                    progressFill.style.background = 'linear-gradient(0deg, #ff4d4d, #ff9999)';
+                }
+            }
+        }
+
+        function generateProblem() {
+            const isAddition = Math.random() > 0.4; // 60% 加法, 40% 減法
+            let a, b, ans;
+
+            if (isAddition) {
+                // 加法，答案 <= 10
+                ans = Math.floor(Math.random() * 9) + 2; // 2 ~ 10
+                a = Math.floor(Math.random() * (ans - 1)) + 1; // 1 ~ (ans-1)
+                b = ans - a;
+                currentProblem = { num1: a, num2: b, operator: '+', answer: ans };
+            } else {
+                // 減法，a <= 10, a > b
+                a = Math.floor(Math.random() * 8) + 3; // 3 ~ 10
+                b = Math.floor(Math.random() * (a - 1)) + 1; // 1 ~ (a-1)
+                ans = a - b;
+                currentProblem = { num1: a, num2: b, operator: '-', answer: ans };
+            }
+
+            // 產生 4 個選項
+            let optionsSet = new Set();
+            optionsSet.add(ans);
+
+            while (optionsSet.size < 4) {
+                // 在答案附近隨機加減 2~3，確保不會有負數
+                let offset = Math.floor(Math.random() * 5) - 2; // -2, -1, 0, 1, 2
+                if (offset === 0) offset = 3; // 避免 0，改為 +3
+
+                let wrongAns = ans + offset;
+                if (wrongAns >= 0 && wrongAns !== ans && wrongAns <= 15) {
+                    optionsSet.add(wrongAns);
+                } else {
+                    // 如果超出範圍，隨機產生 1~10 內的其他數字
+                    let randomAns = Math.floor(Math.random() * 10) + 1;
+                    if (randomAns !== ans) {
+                        optionsSet.add(randomAns);
+                    }
+                }
+            }
+
+            currentOptions = Array.from(optionsSet);
+            // 打亂陣列排列順序
+            currentOptions.sort(() => Math.random() - 0.5);
+        }
+
+        function initGame() {
+            isWaitingForNext = false;
+            updateGameStatus();
+            generateProblem();
+
+            // 渲染數學算式 (如: 3 + 2 = ?)
+            const wordContainer = document.getElementById('word-container');
+            wordContainer.innerHTML = '';
+
+            const n1 = document.createElement('div');
+            n1.className = 'math-char';
+            n1.innerText = currentProblem.num1;
+            n1.onclick = () => speak(currentProblem.num1);
+
+            const op = document.createElement('div');
+            op.className = 'math-char';
+            op.innerText = currentProblem.operator;
+            op.onclick = () => speak(currentProblem.operator === '+' ? '加' : '減');
+
+            const n2 = document.createElement('div');
+            n2.className = 'math-char';
+            n2.innerText = currentProblem.num2;
+            n2.onclick = () => speak(currentProblem.num2);
+
+            const eq = document.createElement('div');
+            eq.className = 'math-char';
+            eq.innerText = '=';
+            eq.onclick = () => speak('等於');
+
+            const slot = document.createElement('div');
+            slot.className = 'slot';
+            slot.innerText = '？';
+            slot.id = 'answer-slot';
+            slot.onclick = () => speak("答案是多少呢？");
+
+            wordContainer.appendChild(n1);
+            wordContainer.appendChild(op);
+            wordContainer.appendChild(n2);
+            wordContainer.appendChild(eq);
+            wordContainer.appendChild(slot);
+
+            // 渲染視覺化提示 (水果圖示)
+            const visualContainer = document.getElementById('visual-container');
+            visualContainer.innerHTML = '';
+            const emoji = emojiList[Math.floor(Math.random() * emojiList.length)];
+
+            if (currentProblem.operator === '+') {
+                for (let i = 0; i < currentProblem.num1; i++) {
+                    visualContainer.innerHTML += `<span class="visual-item" style="animation-delay: ${i * 0.05}s">${emoji}</span>`;
+                }
+                visualContainer.innerHTML += `<span class="operator-img">+</span>`;
+                for (let i = 0; i < currentProblem.num2; i++) {
+                    visualContainer.innerHTML += `<span class="visual-item" style="animation-delay: ${(i + currentProblem.num1) * 0.05}s">${emoji}</span>`;
+                }
+            } else {
+                for (let i = 0; i < currentProblem.num1; i++) {
+                    let style = i >= (currentProblem.num1 - currentProblem.num2)
+                        ? `opacity: 0.4; text-decoration: line-through; filter: grayscale(0.8); animation-delay: ${i * 0.05}s;`
+                        : `animation-delay: ${i * 0.05}s;`;
+                    visualContainer.innerHTML += `<span class="visual-item" style="${style}">${emoji}</span>`;
+                }
+            }
+
+            // 渲染選項按鈕
+            renderOptions();
+
+            const questionText = `${currentProblem.num1} ${currentProblem.operator === '+' ? '加' : '減'} ${currentProblem.num2} 等於多少呢？`;
+            setTimeout(() => speak(questionText), 300);
+        }
+
+        function renderOptions() {
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            currentOptions.forEach(opt => {
+                const btn = document.createElement('div');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function speakCurrentQuestion() {
+            if (isWaitingForNext) return;
+            const questionText = `${currentProblem.num1} ${currentProblem.operator === '+' ? '加' : '減'} ${currentProblem.num2} 等於多少？`;
+            speak(questionText);
+        }
+
+        function checkAnswer(selected, btnElement) {
+            if (isWaitingForNext) return;
+
+            if (selected === currentProblem.answer) {
+                isWaitingForNext = true; // 防止重複點擊
+
+                speak("答對了！答案是" + currentProblem.answer);
+                btnElement.classList.add('correct');
+
+                // 使其他按鈕變得不可按且半透明
+                const allBtns = document.querySelectorAll('.option-btn');
+                allBtns.forEach(btn => {
+                    if (btn !== btnElement) {
+                        btn.style.opacity = '0.5';
+                        btn.style.pointerEvents = 'none';
+                    }
+                });
+
+                const slot = document.getElementById('answer-slot');
+                slot.innerText = currentProblem.answer;
+                slot.classList.add('filled');
+
+                setTimeout(finishProblem, 1000);
+            } else {
+                speak("好像不太對喔，再算算看！");
+                btnElement.classList.add('wrong');
+                setTimeout(() => {
+                    btnElement.classList.remove('wrong');
+                }, 500);
+            }
+        }
+
+        function finishProblem() {
+            confetti({
+                particleCount: 150,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#ffafcc', '#a2d2ff', '#bde0fe', '#ffc8dd']
+            });
+
+            const monsterDisplay = document.getElementById('monster-display');
+            if (monsterDisplay) {
+                monsterDisplay.classList.add('hurt');
+                setTimeout(() => {
+                    monsterDisplay.classList.add('defeated');
+                }, 400);
+            }
+
+            setTimeout(() => {
+                defeatedMonsters++;
+                if (defeatedMonsters === 6) {
+                    showCandyReward();
+                } else {
+                    if (defeatedMonsters === 5) {
+                        speak("出現魔王了！快把它打敗！");
+                        const overlay = document.getElementById('overlay');
+                        overlay.innerHTML = `
+                            <div class="success-card">
+                                <h2 style="color: #ff6b81; text-shadow: 2px 2px 0 #ffe5ec;">🚨 魔王來了！ 🚨</h2>
+                                <button class="btn-next" style="background: #ff6b81; box-shadow: 0 8px 0 #ee5253;" onclick="resetGame()">準備挑戰！</button>
+                            </div>
+                        `;
+                    } else {
+                        restoreDefaultOverlay();
+                    }
+                    document.getElementById('overlay').style.display = 'flex';
+                }
+            }, 1200);
+        }
+
+        function showCandyReward() {
+            const overlay = document.getElementById('overlay');
+            overlay.innerHTML = `
+                <div class="success-card">
+                    <h2 style="color: #ff6b81; text-shadow: 2px 2px 0 #ffe5ec;">打敗魔王了！🎉</h2>
+                    <div style="font-size: 6rem; margin-bottom: 20px; animation: bounce-float 3s ease-in-out infinite;">🍬</div>
+                    <p style="font-size: 1.6rem; font-weight: 900; margin-bottom: 20px; color: var(--text-color);">獲得糖果獎勵！</p>
+                    <button class="btn-next" style="background: #ff6b81; box-shadow: 0 8px 0 #ee5253;" onclick="resetGame(true)">再次遊戲</button>
+                </div>
+            `;
+            overlay.style.display = 'flex';
+            speak("太厲害了！打敗魔王了！獲得糖果獎勵！");
+
+            const duration = 3 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#ffafcc', '#a2d2ff', '#bde0fe', '#ffc8dd', '#fff']
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#ffafcc', '#a2d2ff', '#bde0fe', '#ffc8dd', '#fff']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        function restoreDefaultOverlay() {
+            const overlay = document.getElementById('overlay');
+            overlay.innerHTML = `
+                <div class="success-card">
+                    <h2>太棒了！🌟</h2>
+                    <button class="btn-next" onclick="resetGame()">下一題</button>
+                </div>
+            `;
+        }
+
+        function resetGame(isFullReset) {
+            const overlay = document.getElementById('overlay');
+            overlay.style.display = 'none';
+            if (isFullReset === true) {
+                defeatedMonsters = 0;
+            }
+            restoreDefaultOverlay();
+            initGame();
+        }
+
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'zh-TW';
+                utter.rate = 0.9;
+                const voices = window.speechSynthesis.getVoices();
+                const twVoice = voices.find(v => v.lang.includes('zh-TW') || v.lang.includes('zh_TW'));
+                if (twVoice) utter.voice = twVoice;
+                window.speechSynthesis.speak(utter);
+            } else {
+                console.warn("您的瀏覽器不支援語音合成功能");
+            }
+        }
+
+        setTimeout(initGame, 500);
+
+    </script>
+</body>
+
+</html>
