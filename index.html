@@ -341,6 +341,87 @@
             background-color: #f0fff4;
         }
 
+        /* 手寫畫板樣式 */
+        .drawing-pad-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            width: 90%;
+            max-width: 400px;
+            margin-bottom: 20px;
+            margin-top: 10px;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            background: #fff;
+            border: 6px solid var(--accent-blue);
+            border-radius: 30px;
+            box-shadow: 0 8px 0 var(--accent-blue-dark);
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        #drawing-pad {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .drawing-controls {
+            display: flex;
+            gap: 15px;
+            width: 100%;
+        }
+
+        .control-btn {
+            flex: 1;
+            height: 70px;
+            border-radius: 20px;
+            font-size: 1.5rem;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.1s;
+            border: none;
+            color: white;
+        }
+
+        .btn-clear {
+            background: var(--accent-orange);
+            box-shadow: 0 6px 0 var(--accent-orange-dark);
+        }
+
+        .btn-submit {
+            background: var(--accent-green);
+            box-shadow: 0 6px 0 var(--accent-green-dark);
+        }
+
+        .control-btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 0px 0 transparent !important;
+        }
+
+        .recognition-preview {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: var(--accent-pink);
+            background: rgba(255, 255, 255, 0.8);
+            padding: 5px 10px;
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
         @keyframes shake {
 
             0%,
@@ -602,8 +683,15 @@
                 </div>
             </div>
 
-            <div class="options-container" id="options-container">
-                <!-- 選擇題按鈕將會加. 在這裡 -->
+            <div class="drawing-pad-container" id="drawing-pad-container">
+                <div class="canvas-wrapper">
+                    <canvas id="drawing-pad"></canvas>
+                    <div class="recognition-preview" id="recognition-preview">？</div>
+                </div>
+                <div class="drawing-controls">
+                    <button class="control-btn btn-clear" id="btn-clear" onclick="clearCanvas()">🗑️ 重寫</button>
+                    <button class="control-btn btn-submit" id="id-submit" onclick="submitDrawing()">✅ 確定</button>
+                </div>
             </div>
         </div>
     </div>
@@ -626,6 +714,13 @@
         let currentOptions = [];
         let defeatedMonsters = 0;
         let isWaitingForNext = false;
+
+        // 畫板相關變數
+        let canvas, ctx;
+        let isDrawing = false;
+        let strokes = []; // 用於識別的軌跡
+        let currentStroke = [];
+        let lastPos = { x: 0, y: 0 };
 
         const emojiList = ['🍎', '🍓', '🚗', '🎈', '🍪', '🐶', '⭐️', '🍬', '🍦', '🧸'];
         const monsters = ['👾', '👻', '👹', '👽', '👺'];
@@ -668,6 +763,7 @@
             }
         }
 
+        // 已移除舊的識別引擎
         function updateGameStatus() {
             const progressFill = document.getElementById('progress-fill');
             const monsterDisplay = document.getElementById('monster-display');
@@ -730,7 +826,136 @@
             currentOptions.sort(() => Math.random() - 0.5);
         }
 
+        function initCanvas() {
+            canvas = document.getElementById('drawing-pad');
+            ctx = canvas.getContext('2d');
+
+            const resize = () => {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                canvas.width = rect.width;
+                canvas.height = rect.height;
+                // 重設畫筆樣式
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+            };
+
+            window.addEventListener('resize', resize);
+            resize();
+
+            // 事件監聽
+            canvas.addEventListener('pointerdown', startDrawing);
+            window.addEventListener('pointermove', draw);
+            window.addEventListener('pointerup', stopDrawing);
+        }
+
+        function startDrawing(e) {
+            isDrawing = true;
+            const pos = getMousePos(e);
+            lastPos = pos;
+            currentStroke = [[pos.x], [pos.y], [Date.now()]]; // 採用 Google API 格式
+            e.preventDefault();
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            const pos = getMousePos(e);
+
+            // 簡約筆觸
+            ctx.strokeStyle = '#ff6b81';
+            ctx.shadowBlur = 5;
+            ctx.shadowColor = 'rgba(255, 107, 129, 0.4)';
+            ctx.lineWidth = 14;
+
+            ctx.beginPath();
+            ctx.moveTo(lastPos.x, lastPos.y);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+
+            lastPos = pos;
+            currentStroke[0].push(pos.x);
+            currentStroke[1].push(pos.y);
+            currentStroke[2].push(Date.now());
+            e.preventDefault();
+        }
+
+        function stopDrawing() {
+            if (!isDrawing) return;
+            isDrawing = false;
+            // 檢查這一筆是否有足夠的點 (至少 2 個點)
+            if (currentStroke[0].length > 1) {
+                strokes.push(JSON.parse(JSON.stringify(currentStroke))); // 深拷貝軌跡
+                recognizeHandwriting();
+            }
+        }
+
+        function recognizeHandwriting() {
+            if (strokes.length === 0) return;
+
+            const data = {
+                "options": "enable_pre_space",
+                "requests": [{
+                    "writing_guide": {
+                        "writing_area_width": canvas.width,
+                        "writing_area_height": canvas.height
+                    },
+                    "ink": strokes,
+                    "language": "en"
+                }]
+            };
+
+            fetch('https://www.google.com.tw/inputtools/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(res => res.json())
+            .then(res => {
+                if (res[0] === "SUCCESS") {
+                    const candidates = res[1][0][1];
+                    console.log("AI Candidates:", candidates);
+                    // 優先尋找純數字
+                    const digit = candidates.find(c => /^\d+$/.test(c));
+                    if (digit) {
+                        updatePreview(digit);
+                    } else if (candidates.length > 0) {
+                        // 如果沒有純數字，嘗試從第一個候選詞中提取數字
+                        const match = candidates[0].match(/\d+/);
+                        if (match) updatePreview(match[0]);
+                    }
+                }
+            })
+            .catch(err => console.error("Recognition Error:", err));
+        }
+
+        function updatePreview(digit) {
+            document.getElementById('recognition-preview').innerText = digit;
+            const slot = document.getElementById('answer-slot');
+            if (slot) {
+                slot.innerText = digit;
+                slot.classList.add('filled');
+            }
+        }
+
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
+
+        function clearCanvas() {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            strokes = [];
+            document.getElementById('recognition-preview').innerText = '？';
+            const slot = document.getElementById('answer-slot');
+            if (slot) slot.innerText = '？';
+        }
+
         function initGame() {
+            if (!canvas) initCanvas();
+            clearCanvas();
             isWaitingForNext = false;
             updateGameStatus();
             generateProblem();
@@ -801,15 +1026,34 @@
         }
 
         function renderOptions() {
+            // 現在改用手寫板，不再產生選項按鈕
             const container = document.getElementById('options-container');
-            container.innerHTML = '';
-            currentOptions.forEach(opt => {
-                const btn = document.createElement('div');
-                btn.className = 'option-btn';
-                btn.innerText = opt;
-                btn.onclick = () => checkAnswer(opt, btn);
-                container.appendChild(btn);
-            });
+            if (container) container.innerHTML = '';
+        }
+
+        function autoRecognize() {
+            if (!recognizer) initRecognizer();
+            // 合併所有筆劃點
+            const allPoints = [].concat(...strokes);
+            const result = recognizer.recognize(allPoints);
+
+            if (result && result.score > 0.6) {
+                document.getElementById('recognition-preview').innerText = result.name;
+                const slot = document.getElementById('answer-slot');
+                if (slot) {
+                    slot.innerText = result.name;
+                    slot.classList.add('filled');
+                }
+            }
+        }
+
+        function submitDrawing() {
+            const preview = document.getElementById('recognition-preview').innerText;
+            if (preview === '？') {
+                speak("請先在畫板上寫下答案喔！");
+                return;
+            }
+            checkAnswer(parseInt(preview));
         }
 
         function speakCurrentQuestion() {
@@ -818,35 +1062,29 @@
             speak(questionText);
         }
 
-        function checkAnswer(selected, btnElement) {
+        function checkAnswer(userAns) {
             if (isWaitingForNext) return;
 
-            if (selected === currentProblem.answer) {
-                isWaitingForNext = true; // 防止重複點擊
+            const slot = document.getElementById('answer-slot');
 
-                speak("答對了！答案是" + currentProblem.answer);
-                btnElement.classList.add('correct');
+            if (userAns === currentProblem.answer) {
+                isWaitingForNext = true; 
+                speak("答對了！妳太棒了！答案就是 " + currentProblem.answer);
 
-                // 使其他按鈕變得不可按且半透明
-                const allBtns = document.querySelectorAll('.option-btn');
-                allBtns.forEach(btn => {
-                    if (btn !== btnElement) {
-                        btn.style.opacity = '0.5';
-                        btn.style.pointerEvents = 'none';
-                    }
-                });
+                if (slot) {
+                    slot.innerText = userAns;
+                    slot.classList.add('filled');
+                }
 
-                const slot = document.getElementById('answer-slot');
-                slot.innerText = currentProblem.answer;
-                slot.classList.add('filled');
-
-                setTimeout(finishProblem, 1000);
+                finishProblem();
             } else {
                 speak("好像不太對喔，再算算看！");
-                btnElement.classList.add('wrong');
-                setTimeout(() => {
-                    btnElement.classList.remove('wrong');
-                }, 500);
+                const pad = document.getElementById('drawing-pad-container');
+                pad.classList.add('wrong');
+                setTimeout(() => pad.classList.remove('wrong'), 400);
+                
+                // 清空畫板讓小朋友重寫
+                setTimeout(clearCanvas, 1000);
             }
         }
 
